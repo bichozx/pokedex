@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  db:
+    image: mongo:7.0
+    container_name: pokedex-db
+    restart: always
+    ports:
+      - '${DB_PORT}:27017'
+    environment:
+      MONGO_INITDB_DATABASE: nest-pokedex
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  app:
+    depends_on:
+      db:
+        condition: service_healthy
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    image: pokedex:latest
+    container_name: pokedex-app
+    restart: always
+    ports:
+      - '${PORT}:3000'
+    environment:
+      NODE_ENV: production
+      PORT: ${PORT}
+      MONGODB: ${MONGODB}
+      DEFAULT_LIMIT: ${DEFAULT_LIMIT}
+
+volumes:
+  mongo_data:
